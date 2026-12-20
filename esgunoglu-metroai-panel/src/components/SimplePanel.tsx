@@ -52,6 +52,20 @@ const getStyles = () => {
       text-align: center;
       opacity: 0.85;
     `,
+    errorBox: css`
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+    `,
     statRow: css`
       display: flex;
       flex-wrap: wrap;
@@ -129,6 +143,8 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
+
+  const errorMessage = data.error?.message || data.errors?.[0]?.message;
 
   const firstSeries = data.series[0];
   const numericField = firstSeries?.fields.find((f) => f.type === 'number');
@@ -224,7 +240,11 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
         </span>
       </div>
 
-      {!extracted ? (
+      {errorMessage ? (
+        <div className={styles.errorBox}>
+          ⚠ Veri Kaynağı Hatası: {errorMessage}
+        </div>
+      ) : !extracted ? (
         <div className={styles.emptyBox}>
           Henüz veri yok — bir veri kaynağı seçip sorguyu çalıştırın.
         </div>
@@ -452,6 +472,12 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
           {options.showAiInsights && !compact && (
             <div className={styles.insightBox} style={{ borderLeftColor: accent }}>
               <strong>AI Analiz Özeti (Rolling Median/MAD):</strong> {extracted.insightText}
+              {extracted.benchmark && (
+                <span>
+                  {' '}
+                  | Benchmark: TP={extracted.benchmark.tp}, FP={extracted.benchmark.fp}, FN={extracted.benchmark.fn}
+                </span>
+              )}
             </div>
           )}
         </>

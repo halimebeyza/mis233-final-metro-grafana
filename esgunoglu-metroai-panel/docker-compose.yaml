@@ -3,3 +3,8 @@ services:
     extends:
       file: .config/docker-compose-base.yaml
       service: grafana
+    volumes:
+      - ../esgunoglu-metroai-datasource/dist:/var/lib/grafana/plugins/esgunoglu-metroai-datasource
+    environment:
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: esgunoglu-metroai-panel,esgunoglu-metroai-datasource
+      GF_LOG_FILTERS: plugin.esgunoglu-metroai-panel:debug plugin.esgunoglu-metroai-datasource:debug
