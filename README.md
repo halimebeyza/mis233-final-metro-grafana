@@ -34,6 +34,9 @@ Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All v
 - **Panel Ayarları:** Geliştirici adı (`Developer Credit`), metro hattı seçimi (`M2`, `M4`, `M5`, `M11`), vurgu rengi (`Accent Color`) ve özet gösterim anahtarı.
 - **Veri Yok Durumu:** Sorgu veri döndürmediğinde sahte veri yerine `"Henüz veri yok"` mesajı gösteriliyor.
 - **Dokümantasyon & GitHub:** Public repo ve adım adım çalışma günlüğü.
+- **İnteraktif Grafik & Hover (Panel Ops):** SVG zaman serisi grafiği, kayan medyan çizgisi, fareyle üzerine gelince (`hover`) saat/değer/z-skoru gösteren tooltip, tıklayarak nokta sabitleme ve küçük panellerde taşma yapmayan responsive düzen.
+- **Client-Side AI Analizi:** Kayan pencere (**Rolling Window Median / MAD**) tabanlı anomali tespiti ve son pencereden **Doğrusal Regresyon (Linear Regression)** ile trend tahmini; sağ menüden canlı pencere boyutu, hassasiyet (`MAD k`) ve tahmin adımı ayarları.
+- **Unit Testler & Temiz Kod:** Analiz motoru ayrı modülde (`src/utils/metroAnalyzer.ts`) yazıldı ve `src/utils/metroAnalyzer.test.ts` içinden doğrudan import edilerek 5 Jest testiyle doğrulandı.
 
 ---
 
@@ -69,3 +72,25 @@ Ben konu/veri olarak İstanbul Metrolarını seçmiştim. İlk çalışan sürü
 `cp "/mnt/c/Users/hbeyz_wm3/Downloads/MIS233/FINAL PROJECT/staging/panel/types.ts" src/types.ts && cp "/mnt/c/Users/hbeyz_wm3/Downloads/MIS233/FINAL PROJECT/staging/panel/module.ts" src/module.ts && cp "/mnt/c/Users/hbeyz_wm3/Downloads/MIS233/FINAL PROJECT/staging/panel/SimplePanel.tsx" src/components/SimplePanel.tsx && npm run typecheck && npm run build` — bunu çalıştırdım.
 
 `npm run dev` ve `npm run server` ile Grafana'yı (`http://localhost:3000`) açtım. `All visualizations` altından `Metro-Ai-Panel`'i seçtim; panelde `"Developed by Halime Beyza Eşgünoğlu"` yazısı ve örnek veri (1 seri, 720 nokta, son değer 53.34) düzgün şekilde göründü.
+
+İlk çalışan halimi kaybetmemek için VS Code üzerinden `~/mis233-final` içine `.gitignore` (`node_modules/` ve `dist/` hariç) ve `README.md` dosyalarını oluşturarak Git deposuna çevirdim.
+
+VS Code'da Türkçe karakterlerin etrafında sarı kutular çıkınca bozuldu sandım ama editörün `Unicode Highlight` özelliğiymiş, dosyada bir sorun yokmuş.
+`git init && git branch -M main` ile repoyu başlattım, `git add .` ve `git commit` ile 70 dosyayı ilk commit olarak kaydettim (`db312ed`).
+
+GitHub'da `mis233-final-metro-grafana` adında public repo açtım. İlk `git push -u origin main` denememde repo linkinde harf hatası (`...grafan.git`) yaptım ve bu link problemini `git remote set-url` ile düzelttim.
+
+GitHub artık terminalden normal hesap şifresi kabul etmiyormuş: `Password authentication is not supported` hatası aldım. Bunun yerine GitHub Developer Settings'ten `repo` yetkili Personal Access Token (classic) oluşturdum. `git config --global credential.helper store` ayarını yaptım. Bu ayar sayesinde bir daha password sormayacak.
+
+Bu kısımda aldığım tokeni copy paste ile bir türlü giremedim, en sonunda elle yazdığımda oldu. `rm -f ~/.git-credentials` ile hatalı denemeleri sildim. `&& git push -u origin main` ile token'ı temizce girince 97 nesne başarıyla GitHub'a yüklendi.
+
+Molaya geçmeden önce `npm run test:ci` çalıştırarak Jest test ortamının da hazır olduğunu doğruladım (`No tests found, exiting with code 0`). Böyle dememsinin sebebi henüz test dosyası eklememiş olmamız.
+
+
+### 20 Aralık Pazar
+
+Sabah tekrardan bonusları yapmak için başladım. Panel Ops, Client-Side AI ve Unit Test bonuslarını ekledim. Analiz fonksiyonlarını ayrı bir dosyaya (`src/utils/metroAnalyzer.ts`) taşıdık. Test dosyasını (`src/utils/metroAnalyzer.test.ts`) direkt bu dosyayı import edecek şekilde yazdı. Basit ortalama yerine Rolling Window Medyan + MAD tabanlı anomali tespiti ve doğrusal regresyonla trend tahmini ekledik. `SimplePanel.tsx`, `types.ts` ve `module.ts` dosyalarını SVG grafik, hover tooltip, nokta sabitleme ve yeni AI ayarlarıyla güncellettim. (Bu kısmı AI ile yazdım, ne yaptığımızı anlamakta zorlandım biraz.)
+                                                                                                   
+`npm run test:ci && npm run typecheck && npm run build` komutunu 3. terminalde çalıştırdım. 5/5 Jest testi geçti ve TypeScript hatasız çıktı. Başlangıçta yeni ayarların tamamını göremediğimi sandım, sebebi tarayıcının önbellekte eski dosyayı tutmasıymış. Bunu AI sorunca local hostu gizli sekmede açmayı dene dedi. Bu sefer username ve password istedi. Slaytlarda yazdığı üzere admin admin girince sayfa açıldı buna şaşırdım açıkcası. Sonrasında yine normal sekmede sayfayı yenilediğimde hem `Istanbul Metro Dashboard` hem de `Provisioned metro-ai-panel dashboard` dashboard'unda yeni grafik ve AI ayarları geldi.
+
+AI attığım ikinci ekran görüntümde panelde dikey kaydırma çubuğu çıkıp adımı aşağı ittiğini fark ettik; `SimplePanel.tsx` içinde `reservedHeight` ve `flex-shrink` düzenlemesi yapınca kaydırma çubuğu kayboldu ve ismim rahatça gözüktü. 

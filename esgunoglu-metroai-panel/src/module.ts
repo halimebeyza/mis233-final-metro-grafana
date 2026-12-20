@@ -29,6 +29,32 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
       name: 'Accent Color',
       defaultValue: '#38bdf8',
     })
+    .addNumberInput({
+      path: 'windowSize',
+      name: 'AI Rolling Window Size',
+      description: 'Number of recent points used for Rolling Median / MAD and trend forecast',
+      defaultValue: 11,
+      settings: { min: 5, max: 30, integer: true },
+    })
+    .addNumberInput({
+      path: 'madThreshold',
+      name: 'Anomaly Sensitivity (MAD k)',
+      description: 'Higher values trigger fewer alerts; default 3.0',
+      defaultValue: 3.0,
+      settings: { min: 1.5, max: 6.0, step: 0.5 },
+    })
+    .addNumberInput({
+      path: 'forecastSteps',
+      name: 'Forecast Horizon (steps)',
+      description: 'Number of future steps predicted via linear regression',
+      defaultValue: 5,
+      settings: { min: 0, max: 12, integer: true },
+    })
+    .addBooleanSwitch({
+      path: 'showAiInsights',
+      name: 'Show AI insights & forecast',
+      defaultValue: true,
+    })
     .addBooleanSwitch({
       path: 'showSeriesCount',
       name: 'Show series & points summary',
