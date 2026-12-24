@@ -8,7 +8,12 @@
 ## Kurulum ve Çalıştırma
 
 ```bash
-cd esgunoglu-metroai-panel
+cd esgunoglu-metroai-datasource
+npm install
+npm run typecheck
+npm run build
+
+cd ../esgunoglu-metroai-panel
 npm install
 npm run typecheck
 npm run build
@@ -24,7 +29,7 @@ npm run dev
 npm run server
 ```
 
-Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All visualizations → Metro-Ai-Panel** seçilir.
+Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All visualizations → Metro-Ai-Panel** seçilir. Grafana içinde Connections → Data sources altından esgunoglu-metroai-datasource eklenip Save & test yapılır, ardından docs/istanbul-metro-dashboard.json içe aktarılabilir veya yeni panel eklenir.
 
 ---
 
@@ -54,7 +59,29 @@ Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All v
 
 - **Datasource Unit Testleri:** `esgunoglu-metroai-datasource/src/datasource.test.ts` içinde 4 Jest testi (time-series, table, hata simülasyonu, `testDatasource`) geçirildi.
 
+- **YouTube Demo Video (+1):** 1–2 dakikalık çalışma videosu YouTube'da yayınlandı.
+
 ---
+
+## Demo Video ve Ekran Görüntüleri
+
+- **YouTube Demo Videosu:** https://youtu.be/QHmmwhThyOU
+- **Dashboard JSON:** [`docs/istanbul-metro-dashboard.json`](docs/istanbul-metro-dashboard.json)
+
+### Ana Dashboard (M2 Yeşil & M4 Pembe Paneller + AI Benchmark)
+![Ana Dashboard](docs/dashboard-main.png)
+
+### Hover Tooltip & Nokta Sabitleme
+![Hover Tooltip](docs/hover-tooltip.png)
+
+### Hata Simülasyonu (503 Unreachable API)
+![Hata Simülasyonu](docs/error-simulation.png)
+
+### Datasource Bağlantı Testi (`Save & test`)
+![Datasource Testi](docs/datasource-test.png)
+
+
+
 
 ## Çalışma Günlüğüm
 
@@ -149,17 +176,24 @@ Connections → Data sources kısmından data sourceımı ekleyip Save & test il
 
 AI bana "M2'de %100 F1, M4'te %86 F1 ölçüldüğü"nü README'ye eklememi istedi. Ben ne olduğunu tam anlamadım ve sordum. Cevabı öğretici olduğu için buraya da kopyalıyorum:
 
-"""
->Veri kaynağımız test için hem M2 hem M4 verisinin içine yerini >bildiğimiz 3 tane ani kalabalık sıçraması koydu. Panelin AI algoritması >da bu sıçramaları tahmin etmeye çalıştı. Sonuçları şöyle okuyoruz:>
+
+>Veri kaynağımız test için hem M2 hem M4 verisinin içine yerini >bildiğimiz 3 tane ani kalabalık sıçraması koydu. Panelin AI algoritması da bu sıçramaları tahmin etmeye çalıştı. Sonuçları şöyle okuyoruz:>
 
 >TP (Doğru Alarm): Gerçekten sıçrama olan noktayı yakalaması.
->FP (Yanlış Alarm): Aslında normal olan bir noktaya yanlışlıkla >"anomali" demesi.
+>FP (Yanlış Alarm): Aslında normal olan bir noktaya yanlışlıkla "anomali" demesi.
 >FN (Kaçırılan): Gerçek sıçramayı fark edememesi.
 >Precision (Kesinlik): Verdiği alarmların yüzde kaçı doğru çıktı?
 >Recall (Yakalama): Gerçek 3 sıçramanın yüzde kaçını yakaladı?
 >F1 Skoru: Precision ve Recall'un tek bir genel başarı puanında >birleşimi (%100 = kusursuz).>
 
->M2 Hattında (F1 = %100): 3 sıçramanın 3'ünü de yakaladı (TP=3), hiç >yanlış alarm vermedi (FP=0), hiç kaçırmadı (FN=0) → %100 başarı.
->M4 Hattında (F1 = %86): 3 sıçramanın 3'ünü de yakaladı (TP=3, FN=0), >ama 2. sıçramadan hemen sonraki iniş noktasını da sıçrama sanıp 1 tane >yanlış alarm verdi (FP=1). Yani 4 alarmın 3'ü doğru (Precision = 3/4 = >%75, F1 = %86).
+>M2 Hattında (F1 = %100): 3 sıçramanın 3'ünü de yakaladı (TP=3), hiç yanlış alarm vermedi (FP=0), hiç kaçırmadı (FN=0) → %100 başarı.
+>M4 Hattında (F1 = %86): 3 sıçramanın 3'ünü de yakaladı (TP=3, FN=0), ama 2. sıçramadan hemen sonraki iniş noktasını da sıçrama sanıp 1 tane yanlış alarm verdi (FP=1). Yani 4 alarmın 3'ü doğru (Precision = 3/4 = >%75, F1 = %86).
 
-"""
+
+
+
+### 24 Aralık Perşembe
+
+-Grafana'yı tekrar açtığımda dashboard başlığının Description'a yazıldığı için "New dashboard" olarak göründüğünü fark ettim. Settings üzerinden başlığı "Istanbul Metro Dashboard" olarak düzelttim ve JSON modelini `docs/istanbul-metro-dashboard.json` olarak exportladım.
+
+-Artık son screenshoot ve video kaydı kısmına geldim. Gerekli görüntüleri ss aldım ve `docs/` klasörüne kaydettim. Panel (5/5) ve Datasource (4/4) Jest testlerinin geçişini ve Grafana üzerindeki tüm özellikleri gösteren demo videoyu çekip YouTube'a yükledim (https://youtu.be/QHmmwhThyOU).
