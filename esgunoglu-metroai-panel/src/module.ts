@@ -10,10 +10,16 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
       description: 'Text displayed as the developer signature inside the panel',
       defaultValue: 'Developed by Halime Beyza Eşgünoğlu',
     })
+    .addBooleanSwitch({
+      path: 'useSeriesName',
+      name: 'Use Series Name from Data Source',
+      description: 'Automatically use the incoming series/line name from the query result',
+      defaultValue: true,
+    })
     .addSelect({
       path: 'metroLine',
-      name: 'Metro Line',
-      description: 'Selected Istanbul Metro line label',
+      name: 'Fallback / Custom Metro Line',
+      description: 'Used when incoming data has no line name or auto series naming is off',
       defaultValue: 'M2 Yenikapı - Hacıosman',
       settings: {
         options: [

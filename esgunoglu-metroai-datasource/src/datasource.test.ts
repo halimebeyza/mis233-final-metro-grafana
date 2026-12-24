@@ -1,4 +1,15 @@
+import { of, throwError } from 'rxjs';
 import { CoreApp, DataQueryRequest, DataSourceInstanceSettings, dateTime, PluginType } from '@grafana/data';
+
+const mockFetch = jest.fn();
+
+jest.mock('@grafana/runtime', () => ({
+  getBackendSrv: () => ({
+    fetch: mockFetch,
+  }),
+  isFetchError: (err: unknown) => Boolean(err && typeof err === 'object' && 'status' in err),
+}));
+
 import { DataSource, DEFAULT_IBB_API_URL } from './datasource';
 import { MyDataSourceOptions, MyQuery } from './types';
 
@@ -9,7 +20,7 @@ function createTestSettings(overrides: Partial<MyDataSourceOptions> = {}): DataS
     type: 'esgunoglu-metroai-datasource',
     name: 'Istanbul Metro Datasource',
     access: 'proxy',
-    url: '',
+    url: '/api/datasources/proxy/uid/test-metro-ds',
     jsonData: {
       apiUrl: DEFAULT_IBB_API_URL,
       authorName: 'Developed by Halime Beyza Eşgünoğlu',
@@ -54,6 +65,10 @@ function createRequest(target: Partial<MyQuery>): DataQueryRequest<MyQuery> {
 }
 
 describe('Istanbul Metro DataSource', () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
   it('returns time_series DataFrame with requested pointCount and known ground-truth spikes', async () => {
     const ds = new DataSource(createTestSettings());
     const response = await ds.query(
@@ -69,6 +84,7 @@ describe('Istanbul Metro DataSource', () => {
     expect(response.data).toHaveLength(1);
     const frame = response.data[0];
     expect(frame.length).toBe(40);
+    expect(frame.name).toBe('M2 Yenikapı - Hacıosman');
 
     const anomalyField = frame.fields.find((f: { name: string }) => f.name === 'is_anomaly');
     expect(anomalyField).toBeDefined();
@@ -95,6 +111,40 @@ describe('Istanbul Metro DataSource', () => {
     expect(statusField!.values).toContain('NORMAL');
   });
 
+  it('fetches İBB CKAN dataset catalog through Grafana proxy route', async () => {
+    mockFetch.mockReturnValue(
+      of({
+        status: 200,
+        data: {
+          success: true,
+          result: {
+            count: 2,
+            results: [
+              { title: 'Raylı Sistem İstasyonları', num_resources: 3, organization: { title: 'İBB' } },
+              { title: 'Metro Hatları', num_resources: 2, organization: { title: 'İBB' } },
+            ],
+          },
+        },
+      })
+    );
+
+    const ds = new DataSource(createTestSettings());
+    const response = await ds.query(
+      createRequest({
+        mode: 'ibb_ckan_api',
+        outputFormat: 'table',
+      })
+    );
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/api/datasources/proxy/uid/test-metro-ds/ibb/api/3/action/package_search?q=rayli',
+      })
+    );
+    expect(response.data).toHaveLength(1);
+    expect(response.data[0].length).toBe(2);
+  });
+
   it('throws descriptive error in simulate_error mode', async () => {
     const ds = new DataSource(createTestSettings());
     await expect(
@@ -107,10 +157,35 @@ describe('Istanbul Metro DataSource', () => {
     ).rejects.toThrow(/Simulated API Error/i);
   });
 
-  it('returns success with student name from testDatasource', async () => {
+  it('performs a real proxy request in testDatasource and reports dataset count', async () => {
+    mockFetch.mockReturnValue(
+      of({
+        status: 200,
+        data: {
+          success: true,
+          result: { count: 14, results: [] },
+        },
+      })
+    );
+
     const ds = new DataSource(createTestSettings());
     const result = await ds.testDatasource();
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/api/datasources/proxy/uid/test-metro-ds/ibb/api/3/action/package_search?q=rayli',
+      })
+    );
     expect(result.status).toBe('success');
+    expect(result.message).toContain('14 datasets found');
     expect(result.message).toContain('Halime Beyza Eşgünoğlu');
+  });
+
+  it('returns error status from testDatasource when proxy request fails', async () => {
+    mockFetch.mockReturnValue(throwError(() => new Error('Network unreachable')));
+
+    const ds = new DataSource(createTestSettings());
+    const result = await ds.testDatasource();
+    expect(result.status).toBe('error');
+    expect(result.message).toContain('Network unreachable');
   });
 });

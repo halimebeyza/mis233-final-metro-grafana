@@ -22,11 +22,15 @@ npm run build
 Geliştirme ve Grafana'yı çalıştırmak için (iki ayrı terminalde):
 
 ```bash
+
 # Terminal 1
+cd esgunoglu-metroai-panel
 npm run dev
 
 # Terminal 2
+cd esgunoglu-metroai-panel
 npm run server
+
 ```
 
 Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All visualizations → Metro-Ai-Panel** seçilir. Grafana içinde Connections → Data sources altından esgunoglu-metroai-datasource eklenip Save & test yapılır, ardından docs/istanbul-metro-dashboard.json içe aktarılabilir veya yeni panel eklenir.
@@ -51,13 +55,19 @@ Tarayıcıdan `http://localhost:3000` adresine gidip panel seçicisinden **All v
 
 - **Custom Datasource Plugin (Datasource add + ops):** `esgunoglu-metroai-datasource` eklentisi geliştirildi. M2/M4/M5/M11 hatları için Mock Metro Dataset, canlı İBB Açık Veri CKAN API sorgu modu, Time Series / Table çıktı formatı ve `Simulate Unreachable API Error` hata simülasyonu eklendi.
 
+- **Grafana Proxy & Gerçek API Testi:** `plugin.json` içindeki `routes` tanımıyla Grafana backend proxy'si üzerinden `data.ibb.gov.tr` CKAN API'sine CORS engeli olmadan erişildi; `Save & test` gerçek HTTP isteği atarak **`42 datasets found`** sonucunu doğruluyor.
+
+- **Veri Kaynağı Şeffaflığı:** `İBB CKAN API` modu canlı yolcu verisi değil, İBB Açık Veri Portalı'ndaki raylı sistem **veri setlerinin kataloğunu / listesini** (`title`, `resources`, `organization`) getirir; `Mock Metro Dataset` modu ise **sentetik olarak üretilmiş** hat bazlı yolcu yoğunluğu ve bilinen anomali sıçramalarını (`is_anomaly`) içerir.
+
+- **Dinamik Seri Başlığı:** Panelin `Use Series Name from Data Source` seçeneğiyle sağ üst etiket doğrudan veri kaynağından gelen serinin adından alınır (M4 verisi yanlışlıkla M2 etiketiyle gösterilmez).
+
 - **AI Benchmark & Ölçüm (VBB):** Veri kaynağının bilinen noktalara yerleştirdiği 3 sıçrama (`is_anomaly`) üzerinden panelin Rolling Median/MAD algoritması ölçüldü:
 **TP=3, FP=1, FN=0 (Precision: %75, Recall: %100, F1: %86)** -- M4 hattı
 **TP=3, FP=0, FN=0 (Precision %100, Recall %100, F1 %100)** -- M2 Hattı
 
 - **Hata Yönetimi & Additional Panel:** API hatası geldiğinde panelde kırmızı hata kutusu gösterildi; aynı dashboard'da iki farklı panel birlikte çalıştırıldı.
 
-- **Datasource Unit Testleri:** `esgunoglu-metroai-datasource/src/datasource.test.ts` içinde 4 Jest testi (time-series, table, hata simülasyonu, `testDatasource`) geçirildi.
+- **Datasource Unit Testleri:** `esgunoglu-metroai-datasource/src/datasource.test.ts` içinde 6 Jest testi geçirildi.
 
 - **YouTube Demo Video (+1):** 1–2 dakikalık çalışma videosu YouTube'da yayınlandı.
 
@@ -197,3 +207,9 @@ AI bana "M2'de %100 F1, M4'te %86 F1 ölçüldüğü"nü README'ye eklememi iste
 -Grafana'yı tekrar açtığımda dashboard başlığının Description'a yazıldığı için "New dashboard" olarak göründüğünü fark ettim. Settings üzerinden başlığı "Istanbul Metro Dashboard" olarak düzelttim ve JSON modelini `docs/istanbul-metro-dashboard.json` olarak exportladım.
 
 -Artık son screenshoot ve video kaydı kısmına geldim. Gerekli görüntüleri ss aldım ve `docs/` klasörüne kaydettim. Panel (5/5) ve Datasource (4/4) Jest testlerinin geçişini ve Grafana üzerindeki tüm özellikleri gösteren demo videoyu çekip YouTube'a yükledim (https://youtu.be/QHmmwhThyOU).
+
+Mehmet Hocamın feedbackine göre güncellemeler yaptım:
+-`esgunoglu-metroai-datasource/src/plugin.json` içine routes ekleyerek Grafana backend proxy'si üzerinden İBB API'sine CORS olmadan bağlandım. -Save & test butonunu gerçek API isteği atacak hale getirdim (42 datasets found)
+-panel başlık etiketini gelen serinin adına bağladım.
+-İBB modunun veri seti kataloğu getirdiğini ve mock verinin sentetik olduğunu hem arayüzde hem README'de belirttim.
+-kurulum komutlarına `cd esgunoglu-metroai-panel` klasörünü ekledim.

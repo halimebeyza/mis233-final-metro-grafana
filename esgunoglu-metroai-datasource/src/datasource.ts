@@ -1,3 +1,4 @@
+import { getBackendSrv, isFetchError } from '@grafana/runtime';
 import {
   CoreApp,
   DataQueryRequest,
@@ -7,18 +8,22 @@ import {
   createDataFrame,
   FieldType,
 } from '@grafana/data';
+import { lastValueFrom } from 'rxjs';
 
 import { DEFAULT_QUERY, MyDataSourceOptions, MyQuery } from './types';
 import { generateMetroSeries, METRO_LINES, parseIbbCkanResponse } from './data/metroDataset';
 
 export const DEFAULT_IBB_API_URL = 'https://data.ibb.gov.tr/api/3/action/package_search?q=rayli';
+const IBB_ORIGIN = 'https://data.ibb.gov.tr';
 
 export class DataSource extends DataSourceApi<MyQuery, MyDataSourceOptions> {
+  baseUrl: string;
   apiUrl: string;
   authorName: string;
 
   constructor(instanceSettings: DataSourceInstanceSettings<MyDataSourceOptions>) {
     super(instanceSettings);
+    this.baseUrl = instanceSettings.url || '';
     this.apiUrl = instanceSettings.jsonData?.apiUrl?.trim() || DEFAULT_IBB_API_URL;
     this.authorName = instanceSettings.jsonData?.authorName?.trim() || 'Developed by Halime Beyza Eşgünoğlu';
   }
@@ -29,6 +34,27 @@ export class DataSource extends DataSourceApi<MyQuery, MyDataSourceOptions> {
 
   filterQuery(_query: MyQuery): boolean {
     return true;
+  }
+
+  private resolveIbbRequestUrl(overrideUrl?: string): string {
+    const targetUrl = overrideUrl || this.apiUrl;
+    if (this.baseUrl && targetUrl.startsWith(IBB_ORIGIN)) {
+      const subPath = targetUrl.slice(IBB_ORIGIN.length) || '/api/3/action/package_search?q=rayli';
+      return `${this.baseUrl}/ibb${subPath}`;
+    }
+    if (this.baseUrl && targetUrl.startsWith('/')) {
+      return `${this.baseUrl}/ibb${targetUrl}`;
+    }
+    return targetUrl;
+  }
+
+  async fetchViaProxy(url: string) {
+    const response = getBackendSrv().fetch<Record<string, unknown>>({
+      url,
+      method: 'GET',
+      showErrorAlert: false,
+    });
+    return lastValueFrom(response);
   }
 
   async query(options: DataQueryRequest<MyQuery>): Promise<DataQueryResponse> {
@@ -47,25 +73,23 @@ export class DataSource extends DataSourceApi<MyQuery, MyDataSourceOptions> {
         }
 
         if (target.mode === 'ibb_ckan_api') {
-          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
           try {
-            const response = await fetch(this.apiUrl, {
-              signal: controller?.signal,
-            });
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status} ${response.statusText}`);
+            const requestUrl = this.resolveIbbRequestUrl();
+            const response = await this.fetchViaProxy(requestUrl);
+            if (response.status !== 200) {
+              throw new Error(`HTTP ${response.status} ${response.statusText || ''}`.trim());
             }
-            const json = await response.json();
-            const datasets = parseIbbCkanResponse(json);
+
+            const datasets = parseIbbCkanResponse(response.data);
             if (datasets.length === 0) {
-              throw new Error('İBB CKAN API returned 0 matching datasets.');
+              throw new Error('İBB CKAN API returned 0 matching rail-system datasets.');
             }
 
             const baseTime = to - datasets.length * 60_000;
             return createDataFrame({
               refId: target.refId,
-              name: `${lineCfg.id} - İBB Açık Veri`,
+              name: 'İBB Açık Veri Kataloğu (Raylı Sistemler)',
+              meta: target.outputFormat === 'table' ? { preferredVisualisationType: 'table' } : undefined,
               fields: [
                 {
                   name: 'time',
@@ -90,16 +114,16 @@ export class DataSource extends DataSourceApi<MyQuery, MyDataSourceOptions> {
               ],
             });
           } catch (err) {
-            const reason = err instanceof Error ? err.message : 'Unknown network/CORS error';
-            throw new Error(`İBB Open Data API unreachable (${reason}). Switch Data Mode to Mock Metro for offline dataset.`);
-          } finally {
-            if (timer) {
-              clearTimeout(timer);
-            }
+            const reason = isFetchError(err)
+              ? err.statusText || `HTTP ${err.status}`
+              : err instanceof Error
+                ? err.message
+                : 'Unknown proxy/network error';
+            throw new Error(`İBB Open Data API request failed via Grafana proxy (${reason}).`);
           }
         }
 
-        // Default: 'mock_metro' (realistic Istanbul Metro passenger series + ground-truth spikes)
+        // Default: 'mock_metro' (synthetic Istanbul Metro passenger series + ground-truth spikes)
         const series = generateMetroSeries({
           metroLine: target.metroLine,
           from,
@@ -151,9 +175,39 @@ export class DataSource extends DataSourceApi<MyQuery, MyDataSourceOptions> {
       };
     }
 
-    return {
-      status: 'success',
-      message: `Connected! Istanbul Metro Dataset & AI Benchmark ready (${this.authorName})`,
-    };
+    try {
+      const requestUrl = this.resolveIbbRequestUrl();
+      const response = await this.fetchViaProxy(requestUrl);
+      const payload = response.data as { success?: boolean; result?: { count?: number; results?: unknown[] } } | undefined;
+
+      if (response.status === 200 && payload?.success !== false) {
+        const count =
+          typeof payload?.result?.count === 'number'
+            ? payload.result.count
+            : Array.isArray(payload?.result?.results)
+              ? payload.result.results.length
+              : 0;
+        return {
+          status: 'success',
+          message: `Connected! İBB CKAN API reachable via Grafana proxy (${count} datasets found) — ${this.authorName}`,
+        };
+      }
+
+      return {
+        status: 'error',
+        message: `Unexpected API response (HTTP ${response.status})`,
+      };
+    } catch (err) {
+      let message = 'Cannot connect to İBB CKAN API';
+      if (isFetchError(err)) {
+        message = `Proxy fetch error: ${err.statusText || `HTTP ${err.status}`}`;
+      } else if (err instanceof Error) {
+        message = err.message;
+      }
+      return {
+        status: 'error',
+        message,
+      };
+    }
   }
 }

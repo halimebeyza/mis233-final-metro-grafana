@@ -147,6 +147,17 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
   const errorMessage = data.error?.message || data.errors?.[0]?.message;
 
   const firstSeries = data.series[0];
+  const rawSeriesName = firstSeries?.name?.trim();
+  const hasMeaningfulSeriesName =
+    Boolean(rawSeriesName) &&
+    rawSeriesName !== 'A-series' &&
+    rawSeriesName !== 'B-series' &&
+    rawSeriesName !== 'Series';
+  const lineBadgeText =
+    (options.useSeriesName ?? true) && hasMeaningfulSeriesName
+      ? rawSeriesName!
+      : options.metroLine || 'M2 Yenikapı - Hacıosman';
+
   const numericField = firstSeries?.fields.find((f) => f.type === 'number');
   const timeField = firstSeries?.fields.find((f) => f.type === 'time');
   const truthField = firstSeries?.fields.find(
@@ -236,7 +247,7 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
       <div className={styles.header}>
         <div className={styles.title}>🚇 İstanbul Metro AI Analytics</div>
         <span className={styles.badge} style={{ backgroundColor: accent }}>
-          {options.metroLine || 'M2 Yenikapı - Hacıosman'}
+          {lineBadgeText}
         </span>
       </div>
 

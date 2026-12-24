@@ -7,8 +7,8 @@ import { DataMode, DEFAULT_QUERY, MetroLineId, MyDataSourceOptions, MyQuery, Out
 type Props = QueryEditorProps<DataSource, MyQuery, MyDataSourceOptions>;
 
 const MODE_OPTIONS: Array<SelectableValue<DataMode>> = [
-  { label: 'Mock Metro Dataset + AI Benchmark', value: 'mock_metro' },
-  { label: 'İBB Open Data CKAN API (Live)', value: 'ibb_ckan_api' },
+  { label: 'Mock Metro Dataset (Synthetic + AI Benchmark)', value: 'mock_metro' },
+  { label: 'İBB CKAN API (Dataset Metadata Catalog)', value: 'ibb_ckan_api' },
   { label: 'Simulate Unreachable API Error', value: 'simulate_error' },
 ];
 
@@ -62,7 +62,7 @@ export function QueryEditor({ query, onChange, onRunQuery }: Props) {
     <Stack direction="column" gap={1}>
       <Stack direction="row" gap={1} wrap>
         <InlineField label="Data Mode" labelWidth={14}>
-          <Select options={MODE_OPTIONS} value={merged.mode} onChange={onModeChange} width={32} />
+          <Select options={MODE_OPTIONS} value={merged.mode} onChange={onModeChange} width={36} />
         </InlineField>
 
         <InlineField label="Metro Line" labelWidth={12}>

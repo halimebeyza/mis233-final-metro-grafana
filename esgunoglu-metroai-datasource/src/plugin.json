@@ -5,11 +5,11 @@
   "id": "esgunoglu-metroai-datasource",
   "metrics": true,
   "info": {
-    "description": "",
+    "description": "Istanbul Metro synthetic passenger analytics & İBB Open Data CKAN catalog datasource",
     "author": {
-      "name": "Esgunoglu"
+      "name": "Halime Beyza Eşgünoğlu"
     },
-    "keywords": ["datasource"],
+    "keywords": ["datasource", "istanbul", "metro", "ai"],
     "logos": {
       "small": "img/logo.svg",
       "large": "img/logo.svg"
@@ -22,5 +22,11 @@
   "dependencies": {
     "grafanaDependency": ">=13.2.0",
     "plugins": []
-  }
+  },
+  "routes": [
+    {
+      "path": "ibb",
+      "url": "https://data.ibb.gov.tr"
+    }
+  ]
 }
